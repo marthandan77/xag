@@ -23,7 +23,7 @@ def model() -> ModelVersion:
 
 
 def test_market_bar_accepts_valid_xagusd_m15() -> None:
-    bar = MarketBar(NOW, "XAGUSD", "M15", 30.0, 31.0, 29.5, 30.5, "twelve_data", "XAG/USD", "2026-12-10T08:00:00Z", NOW)
+    bar = MarketBar(NOW, "XAGUSD", "M15", 30.0, 31.0, 29.5, 30.5, "alpaca", "XAGUSD", "2026-12-10T08:00:00Z", NOW)
     assert bar.close == 30.5
 
 

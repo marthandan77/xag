@@ -163,7 +163,7 @@ class AppSettings:
     instrument: str = "XAGUSD"
     timeframe: str = "M15"
     timezone: str = "UTC"
-    primary_provider: str = "twelve_data"
+    primary_provider: str = "alpaca"
     news_provider: str = "finnhub"
     chronos_device: str = "cpu"
     allow_trading: bool = False

@@ -2,14 +2,14 @@
 
 ## Result
 
-Implemented and unit-tested. The adapter is not operationally validated against a live Twelve Data account because no API key has been supplied.
+Implemented and unit-tested. The Alpaca adapter is not operationally validated against a live account because exact XAGUSD availability is not documented by Alpaca and no live run has completed.
 
 ## Evidence
 
-- Exact symbol is fixed to `XAG/USD`; internal instrument remains `XAGUSD`.
-- Time series requests use `15min` and request UTC timestamps.
-- Missing credentials, transport errors, provider errors, unexpected symbols, malformed OHLC, and invalid values fail closed.
-- API keys are read from `TWELVEDATA_API_KEY` and are not included in exception text.
+- Exact symbol is fixed to `XAGUSD`; no substitute instrument is accepted.
+- Alpaca 1-minute rates are requested for later M15 aggregation.
+- Missing credentials, transport errors, provider errors, missing symbol data, malformed OHLC, and invalid values fail closed.
+- API keys are read from `ALPACA_API_KEY` and `ALPACA_SECRET_KEY`.
 - Live entitlement, historical depth, rate limits, and provider timestamp behavior remain an operational validation item.
 
 ## Tests
@@ -18,9 +18,9 @@ Implemented and unit-tested. The adapter is not operationally validated against 
 
 ## Frozen-decision audit
 
-Instrument XAGUSD, M15 resolution, Twelve Data primary provider, UTC internal timestamps, CPU-only direction, no LLM, no trading execution, and secret-based credentials are preserved.
+Instrument XAGUSD, M15 resolution, Alpaca market-data provider, UTC internal timestamps, CPU-only direction, no LLM, no trading execution, and secret-based credentials are preserved.
 
 ## Risks / next gate
 
-The symbol-search response shape can vary by provider plan/version; the live validation workflow must be run once `TWELVEDATA_API_KEY` is configured. P03 adds persistent DuckDB/Parquet storage and should preserve raw provider payload metadata.
+Alpaca’s documented FX endpoint may not support precious-metal XAGUSD; the live validation workflow must confirm exact symbol availability and must fail rather than substitute another instrument. P03 adds persistent DuckDB/Parquet storage and should preserve raw provider payload metadata.
 
