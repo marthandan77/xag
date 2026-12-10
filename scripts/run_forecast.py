@@ -17,6 +17,14 @@ def run_chronos(bars):
     # Python datetime objects with object dtype.
     frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True).dt.tz_localize(None)
     frame["target"] = pd.to_numeric(frame["target"], errors="raise").astype("float64")
+    # Chronos requires a regular series. Keep only the latest contiguous M15
+    # run; market closures remain missing and are never forward-filled.
+    frame = frame.sort_values("timestamp").reset_index(drop=True)
+    gaps = frame["timestamp"].diff().eq(pd.Timedelta(minutes=15))
+    starts = frame.index[~gaps].tolist()
+    frame = frame.iloc[starts[-1]:].reset_index(drop=True)
+    if len(frame) < 64:
+        raise RuntimeError(f"insufficient contiguous M15 context for Chronos-3: {len(frame)} rows")
     frame = frame.sort_values("timestamp")
     try:
         pipeline = Chronos3Pipeline.from_pretrained("amazon/chronos-3-mini", device_map="cpu")
