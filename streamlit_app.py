@@ -12,7 +12,12 @@ from xagusd_intelligence.ingestion.tickerlayer import TickerLayerClient, TickerL
 
 st.set_page_config(page_title="XAGUSD Chronos Intelligence", page_icon="📈", layout="wide")
 st.title("XAGUSD Chronos Intelligence")
-st.caption("Interactive CPU forecast · TickerLayer XAGUSD M15 data · research only")
+st.caption("Silver price outlook · updated on demand · research only")
+
+with st.expander("How to read these forecasts", expanded=True):
+    st.write("The model produces a range of possible prices, not a guaranteed target.")
+    st.markdown("**Lower (P10):** a cautious downside scenario. **Central (P50):** the middle estimate. **Upper (P90):** a stronger upside scenario.")
+    st.caption("The range is uncertainty: a wider gap between Lower and Upper means the model has less confidence. These figures are not trading signals or investment advice.")
 
 
 def secret(name: str) -> str | None:
@@ -61,24 +66,30 @@ if result:
     bars = result["bars"]
     horizons = result["horizons"]
     reference = bars[0].close
-    st.success(f"Published locally at {result['generated_at'].isoformat()} · reference {reference:.4f}")
+    st.success(f"Scan complete · latest reference price: {reference:.4f} · {result['generated_at'].strftime('%Y-%m-%d %H:%M UTC')}")
     columns = st.columns(4)
     for column, (name, length) in zip(columns, HORIZONS.items()):
         forecast = horizons[name]
         q = forecast["quantiles"]
         with column:
-            st.subheader(name.upper())
+            st.subheader({"1h": "Next 1 hour", "4h": "Next 4 hours", "8h": "Next 8 hours", "daily": "Next day"}[name])
             p10, p50, p90 = (last_value(q[level]) for level in ("P10", "P50", "P90"))
-            st.metric("P50", f"{p50:.4f}", f"{p50 - reference:+.4f}")
-            st.write(f"P10: **{p10:.4f}**")
-            st.write(f"P90: **{p90:.4f}**")
+            st.metric("Central estimate", f"{p50:.4f}", f"{p50 - reference:+.4f}")
+            st.write(f"Lower scenario: **{p10:.4f}**")
+            st.write(f"Upper scenario: **{p90:.4f}**")
+            st.caption(f"Model range: {p90 - p10:.4f} price points")
             if name == "daily":
                 st.write(f"High P90: **{last_value(forecast['daily_high']['P90']):.4f}**")
                 st.write(f"Low P10: **{last_value(forecast['daily_low']['P10']):.4f}**")
 
-    chart = {"Reference": [reference], **{name: [last_value(forecast["quantiles"]["P50"])] for name, forecast in horizons.items()}}
-    st.subheader("Forecast median comparison")
-    st.line_chart(chart, height=280)
+    import pandas as pd
+
+    rows = []
+    for name, forecast in horizons.items():
+        q = forecast["quantiles"]
+        rows.append({"Horizon": {"1h": "1 hour", "4h": "4 hours", "8h": "8 hours", "daily": "Daily"}[name], "Lower (P10)": last_value(q["P10"]), "Central (P50)": last_value(q["P50"]), "Upper (P90)": last_value(q["P90"]), "Range width": last_value(q["P90"]) - last_value(q["P10"])})
+    st.subheader("Forecast summary")
+    st.dataframe(pd.DataFrame(rows).set_index("Horizon").style.format("{:.4f}"), use_container_width=True)
 
 st.divider()
 st.caption("Forecasts are research outputs, not investment advice. No trading or broker connection is included.")
