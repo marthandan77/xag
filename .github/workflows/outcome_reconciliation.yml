@@ -1,0 +1,29 @@
+name: Outcome reconciliation
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 * * * *'
+concurrency:
+  group: xagusd-outcome-reconciliation
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e .[test]
+      - run: pytest -q
+      - env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+        run: python scripts/reconcile_outcomes.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outcome-state-${{ github.run_id }}
+          path: data/
+          if-no-files-found: ignore
+

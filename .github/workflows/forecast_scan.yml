@@ -1,0 +1,31 @@
+name: Forecast scan
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 * * * *'
+concurrency:
+  group: xagusd-forecast-scan
+  cancel-in-progress: false
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip && python -m pip install -e .[test]
+      - run: pytest -q
+      - name: Run forecast scan
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+        run: python scripts/run_forecast.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forecast-state-${{ github.run_id }}
+          path: data/
+          if-no-files-found: ignore
+

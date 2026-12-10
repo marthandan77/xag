@@ -1,0 +1,22 @@
+name: Integrity check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+concurrency:
+  group: xagusd-integrity
+  cancel-in-progress: true
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e .[test]
+      - run: python scripts/validate_system.py
+      - run: pytest -q
+
