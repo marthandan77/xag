@@ -9,6 +9,8 @@ import streamlit as st
 
 from scripts.run_forecast import HORIZONS, run_chronos
 from xagusd_intelligence.ingestion.tickerlayer import TickerLayerClient, TickerLayerError
+from xagusd_intelligence.news.finnhub import FinnhubClient, NewsProviderError
+from xagusd_intelligence.news.processing import classify, sentiment_score
 
 
 st.set_page_config(page_title="XAGUSD Chronos Intelligence", page_icon="📈", layout="wide")
@@ -42,7 +44,17 @@ def scan() -> dict:
         st.write(f"Loaded {len(bars):,} M15 bars through {bars[0].timestamp_utc.isoformat()}.")
         horizons = run_chronos(bars)
         status.update(label="Forecast complete", state="complete")
-    return {"bars": bars, "snapshot": snapshot, "horizons": horizons, "generated_at": datetime.now(timezone.utc)}
+    news = []
+    news_error = None
+    news_key = secret("FINNHUB_API_KEY")
+    if news_key:
+        try:
+            news = FinnhubClient(api_key=news_key).fetch(category="forex")[:10]
+        except NewsProviderError as exc:
+            news_error = str(exc)
+    else:
+        news_error = "FINNHUB_API_KEY is not configured in Streamlit secrets."
+    return {"bars": bars, "snapshot": snapshot, "horizons": horizons, "news": news, "news_error": news_error, "generated_at": datetime.now(timezone.utc)}
 
 
 def last_value(value: object) -> float:
@@ -112,6 +124,7 @@ if result:
     bars = result["bars"]
     snapshot = result["snapshot"]
     horizons = result["horizons"]
+    news = result["news"]
     reference = bars[0].close
     live_price = float(snapshot.get("last_price") or reference)
     change = snapshot.get("change_percent")
@@ -153,14 +166,25 @@ if result:
         st.write(f"**Potential targets:** {last_value(horizons['daily']['quantiles']['P10']):.4f}–{last_value(horizons['4h']['quantiles']['P50']):.4f}")
         st.write(f"**Invalidation:** above {stats['resistance']:.4f}")
     st.caption("These are scenario levels derived from recent structure and Chronos ranges. They are not guaranteed entries, targets, or investment advice.")
-    columns = st.columns(4)
+
+    st.subheader("Finnhub market news")
+    if result["news_error"]:
+        st.warning(result["news_error"])
+    elif news:
+        news_score = sum(sentiment_score(item) for item in news) / len(news)
+        st.caption(f"Forex headlines: {len(news)} · deterministic headline score: {news_score:+.3f}")
+        for item in news[:5]:
+            topics = ", ".join(classify(item)[:3])
+            st.markdown(f"**{item.headline}**  \n`{item.source}` · {item.published_at_utc.strftime('%Y-%m-%d %H:%M UTC')} · {topics}")
+    else:
+        st.info("No current Finnhub forex headlines returned.")
+    columns = st.columns(len(HORIZONS))
     for column, (name, length) in zip(columns, HORIZONS.items()):
         forecast = horizons[name]
         q = forecast["quantiles"]
         with column:
             st.subheader({"1h": "Next 1 hour", "4h": "Next 4 hours", "8h": "Next 8 hours", "daily": "Next day"}[name])
             p10, p50, p90 = (last_value(q[level]) for level in ("P10", "P50", "P90"))
-            st.metric("Central estimate", f"{p50:.4f}", f"{p50 - reference:+.4f}")
             st.write(f"Lower scenario: **{p10:.4f}**")
             st.write(f"Upper scenario: **{p90:.4f}**")
             st.caption(f"Model range: {p90 - p10:.4f} price points")
@@ -173,7 +197,7 @@ if result:
     rows = []
     for name, forecast in horizons.items():
         q = forecast["quantiles"]
-        rows.append({"Horizon": {"1h": "1 hour", "4h": "4 hours", "8h": "8 hours", "daily": "Daily"}[name], "Lower (P10)": last_value(q["P10"]), "Central (P50)": last_value(q["P50"]), "Upper (P90)": last_value(q["P90"]), "Range width": last_value(q["P90"]) - last_value(q["P10"])})
+        rows.append({"Horizon": {"15m": "15 minutes", "30m": "30 minutes", "1h": "1 hour", "4h": "4 hours", "8h": "8 hours", "daily": "Daily"}[name], "Lower (P10)": last_value(q["P10"]), "Upper (P90)": last_value(q["P90"]), "Range width": last_value(q["P90"]) - last_value(q["P10"])})
     st.subheader("Forecast summary")
     st.dataframe(pd.DataFrame(rows).set_index("Horizon").style.format("{:.4f}"), use_container_width=True)
 

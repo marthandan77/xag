@@ -1,4 +1,4 @@
-"""Finnhub company-news adapter; raw text is preserved and never interpreted by an LLM."""
+"""Finnhub market-news adapter; raw text is preserved and never interpreted by an LLM."""
 
 from __future__ import annotations
 
@@ -37,16 +37,16 @@ class NewsRecord:
 
 
 class FinnhubClient:
-    BASE_URL = "https://finnhub.io/api/v1/company-news"
+    BASE_URL = "https://finnhub.io/api/v1/news"
 
     def __init__(self, api_key: str | None = None, timeout_seconds: float = 30.0) -> None:
         self.api_key = api_key or os.getenv("FINNHUB_API_KEY")
         self.timeout_seconds = timeout_seconds
 
-    def fetch(self, start_date: str, end_date: str, symbol: str = "XAGUSD") -> list[NewsRecord]:
+    def fetch(self, category: str = "forex", min_id: int = 0) -> list[NewsRecord]:
         if not self.api_key:
             raise NewsProviderError("FINNHUB_API_KEY is not configured")
-        query = urlencode({"symbol": symbol, "from": start_date, "to": end_date, "token": self.api_key})
+        query = urlencode({"category": category, "minId": min_id, "token": self.api_key})
         request = Request(f"{self.BASE_URL}?{query}", headers={"User-Agent": "xagusd-chronos/0.1"})
         try:
             with urlopen(request, timeout=self.timeout_seconds) as response:

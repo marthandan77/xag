@@ -8,7 +8,7 @@ from xagusd_intelligence.ingestion.tickerlayer import TickerLayerClient
 from xagusd_intelligence.storage.parquet import write_market_bars
 
 MIN_CONTEXT_BARS = 32
-HORIZONS = {"1h": 4, "4h": 16, "8h": 32, "daily": 96}
+HORIZONS = {"15m": 1, "30m": 2, "1h": 4, "4h": 16, "8h": 32, "daily": 96}
 
 
 def _context(bars):
