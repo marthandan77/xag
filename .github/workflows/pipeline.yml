@@ -20,7 +20,7 @@ jobs:
       - run: pytest -q
       - name: Forecast scan
         env:
-          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          TICKERLAYER_API_KEY: ${{ secrets.TICKERLAYER_API_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
         run: python scripts/run_forecast.py
       - name: Reconcile matured outcomes

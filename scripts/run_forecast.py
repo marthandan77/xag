@@ -1,15 +1,15 @@
-"""Fetch and persist a validated Twelve Data XAG/USD M15 snapshot."""
+"""Fetch and persist a validated TickerLayer XAGUSD M15 snapshot."""
 import json
 from pathlib import Path
 
-from xagusd_intelligence.ingestion.twelve_data import TwelveDataClient
+from xagusd_intelligence.ingestion.tickerlayer import TickerLayerClient
 from xagusd_intelligence.storage.parquet import write_market_bars
 
 
 def main() -> None:
-    bars = TwelveDataClient().fetch_bars(outputsize=500)
+    bars = TickerLayerClient().fetch_bars(limit=500)
     if not bars:
-        raise SystemExit("Twelve Data returned no XAG/USD M15 bars")
+        raise SystemExit("TickerLayer returned no XAGUSD M15 bars")
     write_market_bars("data/raw/xagusd_m15_latest.parquet", bars)
     latest = bars[0]
     dashboard = {
@@ -20,7 +20,7 @@ def main() -> None:
     output = Path("frontend/data/dashboard.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(dashboard, indent=2) + "\n", encoding="utf-8")
-    print(f"Fetched {len(bars)} validated Twelve Data XAG/USD M15 bars; latest close={latest.close}")
+    print(f"Fetched {len(bars)} validated TickerLayer XAGUSD M15 bars; latest close={latest.close}")
 
 
 if __name__ == "__main__":

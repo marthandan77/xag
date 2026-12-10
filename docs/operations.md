@@ -2,7 +2,7 @@
 
 ## GitHub Secrets
 
-Add `TWELVEDATA_API_KEY` and `FINNHUB_API_KEY` under repository Actions secrets.
+Add `TICKERLAYER_API_KEY` and `FINNHUB_API_KEY` under repository Actions secrets. Twelve Data is retained only as an optional legacy adapter and is not used by the pipeline.
 
 In **Settings → Pages**, set **Source** to **GitHub Actions** once. GitHub does not allow the default Actions token to create/enable the Pages site automatically.
 
@@ -11,7 +11,7 @@ Never put secret values in YAML, `.env` files, committed data, dashboard JSON, l
 ## First validation run
 
 1. Run **Integrity check** manually.
-2. Run **XAGUSD intelligence pipeline** manually and inspect exact Twelve Data symbol validation and generated Parquet/dashboard artifacts.
+2. Run **XAGUSD intelligence pipeline** manually and inspect exact TickerLayer XAGUSD validation and generated Parquet/dashboard artifacts.
 3. Confirm exact `XAG/USD` and UTC timestamps.
 4. Inspect uploaded artifacts before enabling schedules.
 5. Reconcile outcomes only after forecast horizons mature.
