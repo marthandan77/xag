@@ -158,12 +158,12 @@ if result:
     with plans[0]:
         st.markdown("### Bullish scenario")
         st.write(f"**Confirmation:** above {stats['resistance']:.4f}")
-        st.write(f"**Potential targets:** {last_value(horizons['4h']['quantiles']['P50']):.4f}–{last_value(horizons['daily']['quantiles']['P90']):.4f}")
+        st.write(f"**Potential targets:** {last_value(horizons['4h']['quantiles']['P50']):.4f}–{last_value(horizons['24h']['quantiles']['P90']):.4f}")
         st.write(f"**Invalidation:** below {stats['support']:.4f}")
     with plans[1]:
         st.markdown("### Bearish scenario")
         st.write(f"**Confirmation:** below {stats['support']:.4f}")
-        st.write(f"**Potential targets:** {last_value(horizons['daily']['quantiles']['P10']):.4f}–{last_value(horizons['4h']['quantiles']['P50']):.4f}")
+        st.write(f"**Potential targets:** {last_value(horizons['24h']['quantiles']['P10']):.4f}–{last_value(horizons['4h']['quantiles']['P50']):.4f}")
         st.write(f"**Invalidation:** above {stats['resistance']:.4f}")
     st.caption("These are scenario levels derived from recent structure and Chronos ranges. They are not guaranteed entries, targets, or investment advice.")
 
@@ -183,12 +183,12 @@ if result:
         forecast = horizons[name]
         q = forecast["quantiles"]
         with column:
-            st.subheader({"1h": "Next 1 hour", "4h": "Next 4 hours", "8h": "Next 8 hours", "daily": "Next day"}[name])
+            st.subheader({"15m": "Next 15 min", "30m": "Next 30 min", "1h": "Next 1 hour", "4h": "Next 4 hours", "8h": "Next 8 hours", "24h": "Next 24 hours"}[name])
             p10, p50, p90 = (last_value(q[level]) for level in ("P10", "P50", "P90"))
             st.write(f"Lower scenario: **{p10:.4f}**")
             st.write(f"Upper scenario: **{p90:.4f}**")
             st.caption(f"Model range: {p90 - p10:.4f} price points")
-            if name == "daily":
+            if name == "24h":
                 st.write(f"High P90: **{last_value(forecast['daily_high']['P90']):.4f}**")
                 st.write(f"Low P10: **{last_value(forecast['daily_low']['P10']):.4f}**")
 
@@ -197,7 +197,7 @@ if result:
     rows = []
     for name, forecast in horizons.items():
         q = forecast["quantiles"]
-        rows.append({"Horizon": {"15m": "15 minutes", "30m": "30 minutes", "1h": "1 hour", "4h": "4 hours", "8h": "8 hours", "daily": "Daily"}[name], "Lower (P10)": last_value(q["P10"]), "Upper (P90)": last_value(q["P90"]), "Range width": last_value(q["P90"]) - last_value(q["P10"])})
+        rows.append({"Horizon": {"15m": "15 minutes", "30m": "30 minutes", "1h": "1 hour", "4h": "4 hours", "8h": "8 hours", "24h": "24 hours"}[name], "Lower (P10)": last_value(q["P10"]), "Upper (P90)": last_value(q["P90"]), "Range width": last_value(q["P90"]) - last_value(q["P10"])})
     st.subheader("Forecast summary")
     st.dataframe(pd.DataFrame(rows).set_index("Horizon").style.format("{:.4f}"), use_container_width=True)
 

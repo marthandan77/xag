@@ -8,7 +8,7 @@ from xagusd_intelligence.ingestion.tickerlayer import TickerLayerClient
 from xagusd_intelligence.storage.parquet import write_market_bars
 
 MIN_CONTEXT_BARS = 32
-HORIZONS = {"15m": 1, "30m": 2, "1h": 4, "4h": 16, "8h": 32, "daily": 96}
+HORIZONS = {"15m": 1, "30m": 2, "1h": 4, "4h": 16, "8h": 32, "24h": 96}
 
 
 def _context(bars):
@@ -54,7 +54,11 @@ def _native_quantiles(pipeline, values, prediction_length):
     )
     import numpy as np
 
-    values = np.asarray(quantiles.detach().cpu().numpy()).squeeze()
+    if isinstance(quantiles, (list, tuple)):
+        quantiles = quantiles[0]
+    if hasattr(quantiles, "detach"):
+        quantiles = quantiles.detach().cpu().numpy()
+    values = np.asarray(quantiles).squeeze()
     if values.ndim == 1 and values.size == 3:
         values = values.reshape(1, 3)
     elif values.ndim == 2 and values.shape[1] != 3 and values.shape[0] == 3:
@@ -74,9 +78,9 @@ def run_chronos(bars):
         pipeline = Chronos3Pipeline.from_pretrained("amazon/chronos-3-mini", device_map="cpu")
         values = frame["target"].to_numpy(dtype="float32")
         forecasts = {name: {"bars": length, "quantiles": _native_quantiles(pipeline, values, length)} for name, length in HORIZONS.items()}
-        daily = forecasts["daily"]["quantiles"]
-        forecasts["daily"]["daily_high"] = {"P90": [max(daily["P90"])]}
-        forecasts["daily"]["daily_low"] = {"P10": [min(daily["P10"])]}
+        daily = forecasts["24h"]["quantiles"]
+        forecasts["24h"]["daily_high"] = {"P90": [max(daily["P90"])]}
+        forecasts["24h"]["daily_low"] = {"P10": [min(daily["P10"])]}
         return forecasts
     except Exception as exc:
         raise RuntimeError(f"Chronos-3 CPU inference failed: {exc}") from exc
