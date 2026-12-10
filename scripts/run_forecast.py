@@ -1,4 +1,4 @@
-"""Fetch and persist a validated TickerLayer XAGUSD M15 snapshot."""
+"""Fetch XAGUSD data and generate multi-horizon Chronos forecasts."""
 import json
 from pathlib import Path
 import pandas as pd
@@ -7,7 +7,38 @@ from xagusd_intelligence.ingestion.tickerlayer import TickerLayerClient
 from xagusd_intelligence.storage.parquet import write_market_bars
 
 MIN_CONTEXT_BARS = 32
-FORECAST_BARS = 4
+HORIZONS = {"1h": 4, "4h": 16, "8h": 32, "daily": 96}
+
+
+def _context(bars):
+    frame = pd.DataFrame({"id": ["XAGUSD"] * len(bars), "timestamp": [bar.timestamp_utc for bar in bars], "target": [bar.close for bar in bars]})
+    frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True).dt.tz_localize(None)
+    frame["target"] = pd.to_numeric(frame["target"], errors="raise").astype("float64")
+    frame = frame.sort_values("timestamp").reset_index(drop=True)
+    gaps = frame["timestamp"].diff().eq(pd.Timedelta(minutes=15))
+    starts = frame.index[~gaps].tolist()
+    frame = frame.iloc[starts[-1]:].reset_index(drop=True)
+    if len(frame) < MIN_CONTEXT_BARS:
+        raise RuntimeError(f"DATA_INSUFFICIENT_CONTEXT: latest contiguous M15 session has {len(frame)} bars; minimum is {MIN_CONTEXT_BARS}")
+    return frame
+
+
+def _quantiles(prediction):
+    result = {}
+    for level in ("0.1", "0.5", "0.9"):
+        column = level if level in prediction.columns else float(level) if float(level) in prediction.columns else None
+        if column is not None:
+            result[f"P{int(float(level) * 100):02d}"] = [float(value) for value in prediction[column].tail(1)]
+    if set(result) != {"P10", "P50", "P90"}:
+        raise RuntimeError(f"Chronos-3 returned unexpected quantile columns: {list(prediction.columns)}")
+    return result
+
+
+def _aggregate(prediction, label):
+    candidates = [column for column in prediction.columns if column not in {"id", "timestamp"}]
+    if not candidates:
+        raise RuntimeError(f"Chronos-3 returned no {label} aggregation column")
+    return {"P90" if label == "high" else "P10": [float(prediction[candidates[0]].iloc[-1])]}
 
 
 def run_chronos(bars):
@@ -15,32 +46,20 @@ def run_chronos(bars):
         from chronos import Chronos3Pipeline
     except ImportError as exc:
         raise RuntimeError("Chronos-3 is unavailable; install the chronos optional dependency") from exc
-    frame = pd.DataFrame({"id": ["XAGUSD"] * len(bars), "timestamp": [bar.timestamp_utc for bar in bars], "target": [bar.close for bar in bars]})
-    # Chronos expects a native pandas datetime64 column, not timezone-aware
-    # Python datetime objects with object dtype.
-    frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True).dt.tz_localize(None)
-    frame["target"] = pd.to_numeric(frame["target"], errors="raise").astype("float64")
-    # Chronos requires a regular series. Keep only the latest contiguous M15
-    # run; market closures remain missing and are never forward-filled.
-    frame = frame.sort_values("timestamp").reset_index(drop=True)
-    gaps = frame["timestamp"].diff().eq(pd.Timedelta(minutes=15))
-    starts = frame.index[~gaps].tolist()
-    frame = frame.iloc[starts[-1]:].reset_index(drop=True)
-    if len(frame) < MIN_CONTEXT_BARS:
-        raise RuntimeError(f"DATA_INSUFFICIENT_CONTEXT: latest contiguous M15 session has {len(frame)} bars; minimum is {MIN_CONTEXT_BARS}")
-    frame = frame.sort_values("timestamp")
+    frame = _context(bars)
     try:
         pipeline = Chronos3Pipeline.from_pretrained("amazon/chronos-3-mini", device_map="cpu")
-        prediction = pipeline.predict_df(frame, prediction_length=FORECAST_BARS, quantile_levels=[0.1, 0.5, 0.9], id_column="id", timestamp_column="timestamp", target="target")
+        forecasts = {}
+        for name, length in HORIZONS.items():
+            path = pipeline.predict_df(frame, prediction_length=length, quantile_levels=[0.1, 0.5, 0.9], id_column="id", timestamp_column="timestamp", target="target")
+            forecasts[name] = {"bars": length, "quantiles": _quantiles(path)}
+        high = pipeline.predict_df(frame, prediction_length=HORIZONS["daily"], id_column="id", timestamp_column="timestamp", target="target", aggregation="max")
+        low = pipeline.predict_df(frame, prediction_length=HORIZONS["daily"], id_column="id", timestamp_column="timestamp", target="target", aggregation="min")
+        forecasts["daily"]["daily_high"] = _aggregate(high, "high")
+        forecasts["daily"]["daily_low"] = _aggregate(low, "low")
+        return forecasts
     except Exception as exc:
         raise RuntimeError(f"Chronos-3 CPU inference failed: {exc}") from exc
-    quantiles = {}
-    for level in ("0.1", "0.5", "0.9"):
-        if level in prediction.columns:
-            quantiles[f"P{int(float(level) * 100):02d}"] = [float(value) for value in prediction[level].tail(4)]
-    if set(quantiles) != {"P10", "P50", "P90"}:
-        raise RuntimeError(f"Chronos-3 returned unexpected quantile columns: {list(prediction.columns)}")
-    return quantiles
 
 
 def main() -> None:
@@ -49,18 +68,13 @@ def main() -> None:
         raise SystemExit("TickerLayer returned no XAGUSD M15 bars")
     write_market_bars("data/raw/xagusd_m15_latest.parquet", bars)
     latest = bars[0]
-    quantiles = run_chronos(bars)
-    dashboard = {
-        "summary": {"latest_price": latest.close, "latest_timestamp": latest.timestamp_utc.isoformat(), "regime": "UNKNOWN", "quality": "VALID", "forecast_timestamp": None},
-        "forecast": {"status": "GENERATED", "model": "Chronos-3 Mini CPU", "reference_price": latest.close, "horizon": "1h", "quantiles": quantiles},
-        "journal": [], "performance": [], "learning": [],
-    }
+    horizons = run_chronos(bars)
+    dashboard = {"summary": {"latest_price": latest.close, "latest_timestamp": latest.timestamp_utc.isoformat(), "regime": "UNKNOWN", "quality": "VALID", "forecast_timestamp": None}, "forecast": {"status": "GENERATED", "model": "Chronos-3 Mini CPU", "reference_price": latest.close, "horizon": "1h", "quantiles": horizons["1h"]["quantiles"]}, "horizons": horizons, "journal": [], "performance": [], "learning": []}
     output = Path("frontend/data/dashboard.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(dashboard, indent=2) + "\n", encoding="utf-8")
-    print(f"Fetched {len(bars)} validated TickerLayer XAGUSD M15 bars; latest close={latest.close}")
+    print(f"Generated Chronos forecasts for {', '.join(HORIZONS)}")
 
 
 if __name__ == "__main__":
     main()
-
