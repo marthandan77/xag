@@ -1,2 +1,38 @@
-{"summary":{"latest_price":null,"latest_timestamp":null,"regime":"UNKNOWN","quality":"NO_DATA","forecast_timestamp":null},"forecast":null,"journal":[],"performance":[],"learning":[]}
-
+{
+  "summary": {
+    "latest_price": 45.3142,
+    "latest_timestamp": "2026-12-10T14:15:00+00:00",
+    "regime": "UNKNOWN",
+    "quality": "VALID",
+    "forecast_timestamp": null
+  },
+  "forecast": {
+    "status": "GENERATED",
+    "model": "Chronos-3 Mini CPU",
+    "reference_price": 45.3142,
+    "horizon": "1h",
+    "quantiles": {
+      "P10": [
+        45.14845657348633,
+        45.054481506347656,
+        44.952003479003906,
+        44.88249206542969
+      ],
+      "P50": [
+        45.35186004638672,
+        45.386131286621094,
+        45.422523498535156,
+        45.47773742675781
+      ],
+      "P90": [
+        45.60462951660156,
+        45.81852722167969,
+        46.04541015625,
+        46.2708740234375
+      ]
+    }
+  },
+  "journal": [],
+  "performance": [],
+  "learning": []
+}
