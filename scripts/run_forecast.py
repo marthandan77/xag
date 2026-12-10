@@ -44,7 +44,7 @@ def run_chronos(bars):
 
 
 def main() -> None:
-    bars = TickerLayerClient().fetch_bars(limit=5000, lookback_days=180)
+    bars = TickerLayerClient().fetch_bars(limit=5000, lookback_days=179)
     if not bars:
         raise SystemExit("TickerLayer returned no XAGUSD M15 bars")
     write_market_bars("data/raw/xagusd_m15_latest.parquet", bars)

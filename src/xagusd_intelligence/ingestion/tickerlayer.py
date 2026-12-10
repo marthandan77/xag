@@ -35,7 +35,12 @@ class TickerLayerClient:
             with urlopen(request, timeout=self.timeout_seconds) as response:
                 payload = json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
-            raise TickerLayerError(f"TickerLayer HTTP {exc.code}: {exc.reason}") from exc
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", errors="replace")[:300]
+            except Exception:
+                pass
+            raise TickerLayerError(f"TickerLayer HTTP {exc.code}: {detail or exc.reason}") from exc
         except URLError as exc:
             raise TickerLayerError(f"TickerLayer network error: {exc.reason}") from exc
         except (TimeoutError, OSError) as exc:
