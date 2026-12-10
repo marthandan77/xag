@@ -14,6 +14,7 @@ Implementation phases P00–P16 are complete as a release-candidate foundation. 
 - Primary model: Chronos-3 with frozen pretrained weights, CPU-only.
 - Storage: DuckDB and Parquet.
 - Providers: TickerLayer primary market data, Finnhub news.
+- Interactive frontend: Streamlit (`streamlit_app.py`); GitHub Pages remains a static fallback.
 - Learning: LightGBM residual correction and River online learning, gated by matured outcomes.
 - Hosting: GitHub Actions workflows and a static GitHub Pages dashboard.
 - No LLMs, generative AI, broker execution, or API credentials in source control.

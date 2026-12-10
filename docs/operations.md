@@ -20,7 +20,7 @@ The forecast context policy requests up to 180 days of TickerLayer 15-minute his
 6. Enable learning only after enough matured samples and walk-forward validation.
 7. Deploy Pages after reviewing generated static JSON.
 
-The project has no broker integration or order-management code. Scans run automatically on the configured schedule and publish to Pages. The static dashboard does not contain a GitHub token and therefore does not directly dispatch workflows.
+The project has no broker integration or order-management code. The interactive Streamlit app retrieves data server-side and runs an on-demand scan using Streamlit secrets. GitHub Actions continues scheduled forecast publication to the static Pages fallback. Neither frontend contains a GitHub token or broker credentials.
 
 Live providers, Chronos-3 weights, Actions execution, and Pages deployment remain operational validation steps requiring external credentials and runner access.
 
