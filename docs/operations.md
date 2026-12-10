@@ -11,7 +11,7 @@ Never put secret values in YAML, `.env` files, committed data, dashboard JSON, l
 ## First validation run
 
 1. Run **Integrity check** manually.
-2. Run **XAGUSD intelligence pipeline** manually and inspect exact TickerLayer XAGUSD validation and generated Parquet/dashboard artifacts.
+2. Run **XAGUSD intelligence pipeline** manually and inspect exact TickerLayer XAGUSD validation, Chronos-3 Mini CPU inference, and generated Parquet/dashboard artifacts.
 3. Confirm exact `XAG/USD` and UTC timestamps.
 4. Inspect uploaded artifacts before enabling schedules.
 5. Reconcile outcomes only after forecast horizons mature.

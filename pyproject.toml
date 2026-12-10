@@ -16,7 +16,7 @@ dependencies = [
 test = ["pytest>=8.0,<9.0"]
 storage = ["duckdb>=1.0,<2.0"]
 learning = ["lightgbm>=4.0,<5.0", "river>=0.20,<1.0"]
-chronos = ["chronos-forecasting>=2.0"]
+chronos = ["chronos-forecasting>=3.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
