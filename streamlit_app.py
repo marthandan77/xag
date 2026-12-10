@@ -37,6 +37,15 @@ def scan() -> dict:
     return {"bars": bars, "horizons": horizons, "generated_at": datetime.now(timezone.utc)}
 
 
+def last_value(value: object) -> float:
+    """Normalize Chronos scalar/list/array output for Streamlit rendering."""
+    if hasattr(value, "tolist"):
+        value = value.tolist()
+    while isinstance(value, (list, tuple)):
+        value = value[-1]
+    return float(value)
+
+
 if "scan_result" not in st.session_state:
     st.info("Press Scan to retrieve current market data and generate all forecast ranges.")
 
@@ -59,14 +68,15 @@ if result:
         q = forecast["quantiles"]
         with column:
             st.subheader(name.upper())
-            st.metric("P50", f"{q['P50'][-1]:.4f}", f"{q['P50'][-1] - reference:+.4f}")
-            st.write(f"P10: **{q['P10'][-1]:.4f}**")
-            st.write(f"P90: **{q['P90'][-1]:.4f}**")
+            p10, p50, p90 = (last_value(q[level]) for level in ("P10", "P50", "P90"))
+            st.metric("P50", f"{p50:.4f}", f"{p50 - reference:+.4f}")
+            st.write(f"P10: **{p10:.4f}**")
+            st.write(f"P90: **{p90:.4f}**")
             if name == "daily":
-                st.write(f"High P90: **{forecast['daily_high']['P90'][-1]:.4f}**")
-                st.write(f"Low P10: **{forecast['daily_low']['P10'][-1]:.4f}**")
+                st.write(f"High P90: **{last_value(forecast['daily_high']['P90']):.4f}**")
+                st.write(f"Low P10: **{last_value(forecast['daily_low']['P10']):.4f}**")
 
-    chart = {"Reference": [reference], **{name: [forecast["quantiles"]["P50"][-1]] for name, forecast in horizons.items()}}
+    chart = {"Reference": [reference], **{name: [last_value(forecast["quantiles"]["P50"])] for name, forecast in horizons.items()}}
     st.subheader("Forecast median comparison")
     st.line_chart(chart, height=280)
 
