@@ -1,0 +1,74 @@
+"""Interactive XAGUSD Chronos dashboard for Streamlit deployment."""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+
+import streamlit as st
+
+from scripts.run_forecast import HORIZONS, run_chronos
+from xagusd_intelligence.ingestion.tickerlayer import TickerLayerClient, TickerLayerError
+
+
+st.set_page_config(page_title="XAGUSD Chronos Intelligence", page_icon="📈", layout="wide")
+st.title("XAGUSD Chronos Intelligence")
+st.caption("Interactive CPU forecast · TickerLayer XAGUSD M15 data · research only")
+
+
+def secret(name: str) -> str | None:
+    try:
+        value = st.secrets.get(name)
+    except Exception:
+        value = None
+    return value or os.getenv(name)
+
+
+def scan() -> dict:
+    api_key = secret("TICKERLAYER_API_KEY")
+    if not api_key:
+        raise RuntimeError("TICKERLAYER_API_KEY is not configured in Streamlit secrets or environment variables.")
+    bars = TickerLayerClient(api_key=api_key).fetch_bars(limit=5000, lookback_days=179)
+    if not bars:
+        raise RuntimeError("TickerLayer returned no XAGUSD bars.")
+    with st.status("Running Chronos-3 CPU inference…", expanded=True) as status:
+        st.write(f"Loaded {len(bars):,} M15 bars through {bars[0].timestamp_utc.isoformat()}.")
+        horizons = run_chronos(bars)
+        status.update(label="Forecast complete", state="complete")
+    return {"bars": bars, "horizons": horizons, "generated_at": datetime.now(timezone.utc)}
+
+
+if "scan_result" not in st.session_state:
+    st.info("Press Scan to retrieve current market data and generate all forecast ranges.")
+
+if st.button("Scan XAGUSD", type="primary", use_container_width=True):
+    try:
+        with st.spinner("Fetching market data…"):
+            st.session_state.scan_result = scan()
+    except (TickerLayerError, RuntimeError, ValueError) as exc:
+        st.error(str(exc))
+
+result = st.session_state.get("scan_result")
+if result:
+    bars = result["bars"]
+    horizons = result["horizons"]
+    reference = bars[0].close
+    st.success(f"Published locally at {result['generated_at'].isoformat()} · reference {reference:.4f}")
+    columns = st.columns(4)
+    for column, (name, length) in zip(columns, HORIZONS.items()):
+        forecast = horizons[name]
+        q = forecast["quantiles"]
+        with column:
+            st.subheader(name.upper())
+            st.metric("P50", f"{q['P50'][-1]:.4f}", f"{q['P50'][-1] - reference:+.4f}")
+            st.write(f"P10: **{q['P10'][-1]:.4f}**")
+            st.write(f"P90: **{q['P90'][-1]:.4f}**")
+            if name == "daily":
+                st.write(f"High P90: **{forecast['daily_high']['P90'][-1]:.4f}**")
+                st.write(f"Low P10: **{forecast['daily_low']['P10'][-1]:.4f}**")
+
+    chart = {"Reference": [reference], **{name: [forecast["quantiles"]["P50"][-1]] for name, forecast in horizons.items()}}
+    st.subheader("Forecast median comparison")
+    st.line_chart(chart, height=280)
+
+st.divider()
+st.caption("Forecasts are research outputs, not investment advice. No trading or broker connection is included.")
