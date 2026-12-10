@@ -13,6 +13,10 @@ def run_chronos(bars):
     except ImportError as exc:
         raise RuntimeError("Chronos-3 is unavailable; install the chronos optional dependency") from exc
     frame = pd.DataFrame({"id": ["XAGUSD"] * len(bars), "timestamp": [bar.timestamp_utc for bar in bars], "target": [bar.close for bar in bars]})
+    # Chronos expects a native pandas datetime64 column, not timezone-aware
+    # Python datetime objects with object dtype.
+    frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True).dt.tz_localize(None)
+    frame["target"] = pd.to_numeric(frame["target"], errors="raise").astype("float64")
     frame = frame.sort_values("timestamp")
     try:
         pipeline = Chronos3Pipeline.from_pretrained("amazon/chronos-3-mini", device_map="cpu")
