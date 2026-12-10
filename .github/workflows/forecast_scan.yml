@@ -23,6 +23,11 @@ jobs:
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
         run: python scripts/run_forecast.py
+      - name: Archive dashboard snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-snapshot-${{ github.run_id }}
+          path: frontend
       - uses: actions/upload-artifact@v4
         with:
           name: forecast-state-${{ github.run_id }}
