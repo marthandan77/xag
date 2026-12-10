@@ -4,6 +4,7 @@ import json
 import os
 from datetime import datetime, timezone
 from urllib.parse import urlencode
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from xagusd_intelligence.contracts import ContractError, MarketBar
 
@@ -27,8 +28,17 @@ class TwelveDataClient:
         try:
             with urlopen(request, timeout=self.timeout_seconds) as response:
                 payload = json.loads(response.read().decode("utf-8"))
-        except Exception as exc:
-            raise ProviderError("Twelve Data request failed") from exc
+        except HTTPError as exc:
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", errors="replace")[:300]
+            except Exception:
+                pass
+            raise ProviderError(f"Twelve Data HTTP {exc.code}: {detail or exc.reason}") from exc
+        except URLError as exc:
+            raise ProviderError(f"Twelve Data network error: {exc.reason}") from exc
+        except (TimeoutError, OSError) as exc:
+            raise ProviderError(f"Twelve Data connection error: {exc}") from exc
         if not isinstance(payload, dict):
             raise ProviderError("Twelve Data returned a non-object response")
         if payload.get("status") == "error" or ("code" in payload and "values" not in payload):
