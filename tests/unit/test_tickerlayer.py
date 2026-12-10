@@ -22,3 +22,8 @@ def test_exact_xagusd_15m_bars_are_parsed(monkeypatch):
     assert "15/minute" in calls[0].full_url
     assert bars[0].timestamp_utc.tzinfo is not None
 
+
+def test_lookback_window_is_bounded():
+    with pytest.raises(ValueError, match="between 1 and 180"):
+        TickerLayerClient("secret").fetch_bars(lookback_days=181)
+

@@ -6,6 +6,9 @@ import pandas as pd
 from xagusd_intelligence.ingestion.tickerlayer import TickerLayerClient
 from xagusd_intelligence.storage.parquet import write_market_bars
 
+MIN_CONTEXT_BARS = 32
+FORECAST_BARS = 4
+
 
 def run_chronos(bars):
     try:
@@ -23,12 +26,12 @@ def run_chronos(bars):
     gaps = frame["timestamp"].diff().eq(pd.Timedelta(minutes=15))
     starts = frame.index[~gaps].tolist()
     frame = frame.iloc[starts[-1]:].reset_index(drop=True)
-    if len(frame) < 32:
-        raise RuntimeError(f"insufficient contiguous M15 context for Chronos-3: {len(frame)} rows")
+    if len(frame) < MIN_CONTEXT_BARS:
+        raise RuntimeError(f"DATA_INSUFFICIENT_CONTEXT: latest contiguous M15 session has {len(frame)} bars; minimum is {MIN_CONTEXT_BARS}")
     frame = frame.sort_values("timestamp")
     try:
         pipeline = Chronos3Pipeline.from_pretrained("amazon/chronos-3-mini", device_map="cpu")
-        prediction = pipeline.predict_df(frame, prediction_length=4, quantile_levels=[0.1, 0.5, 0.9], id_column="id", timestamp_column="timestamp", target="target")
+        prediction = pipeline.predict_df(frame, prediction_length=FORECAST_BARS, quantile_levels=[0.1, 0.5, 0.9], id_column="id", timestamp_column="timestamp", target="target")
     except Exception as exc:
         raise RuntimeError(f"Chronos-3 CPU inference failed: {exc}") from exc
     quantiles = {}
@@ -41,7 +44,7 @@ def run_chronos(bars):
 
 
 def main() -> None:
-    bars = TickerLayerClient().fetch_bars(limit=500)
+    bars = TickerLayerClient().fetch_bars(limit=5000, lookback_days=180)
     if not bars:
         raise SystemExit("TickerLayer returned no XAGUSD M15 bars")
     write_market_bars("data/raw/xagusd_m15_latest.parquet", bars)

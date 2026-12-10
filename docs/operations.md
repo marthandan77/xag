@@ -12,6 +12,8 @@ Never put secret values in YAML, `.env` files, committed data, dashboard JSON, l
 
 1. Run **Integrity check** manually.
 2. Run **XAGUSD intelligence pipeline** manually and inspect exact TickerLayer XAGUSD validation, Chronos-3 Mini CPU inference, and generated Parquet/dashboard artifacts.
+
+The forecast context policy requests up to 180 days of TickerLayer 15-minute history, then uses the latest contiguous market session. It requires 32 valid M15 bars for the 4-bar/1-hour forecast and never fills closures with synthetic prices.
 3. Confirm exact `XAG/USD` and UTC timestamps.
 4. Inspect uploaded artifacts before enabling schedules.
 5. Reconcile outcomes only after forecast horizons mature.

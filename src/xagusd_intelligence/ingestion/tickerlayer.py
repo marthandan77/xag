@@ -22,11 +22,13 @@ class TickerLayerClient:
         self.api_key = api_key or os.getenv("TICKERLAYER_API_KEY")
         self.timeout_seconds = timeout_seconds
 
-    def fetch_bars(self, limit: int = 500) -> list[MarketBar]:
+    def fetch_bars(self, limit: int = 5000, lookback_days: int = 180) -> list[MarketBar]:
         if not self.api_key:
             raise TickerLayerError("TICKERLAYER_API_KEY is not configured")
+        if lookback_days < 1 or lookback_days > 180:
+            raise ValueError("TickerLayer 15-minute lookback_days must be between 1 and 180")
         end = datetime.now(timezone.utc).date()
-        start = end - timedelta(days=12)
+        start = end - timedelta(days=lookback_days)
         url = f"{self.BASE_URL}/commodities/agg/{self.SYMBOL}/15/minute/{start.isoformat()}/{end.isoformat()}?sort=desc&limit={min(max(limit, 1), 5000)}"
         request = Request(url, headers={"x-api-key": self.api_key, "User-Agent": "xagusd-chronos/0.1"})
         try:
