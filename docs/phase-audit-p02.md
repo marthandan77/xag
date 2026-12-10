@@ -2,14 +2,14 @@
 
 ## Result
 
-Implemented and unit-tested. The Alpaca adapter is not operationally validated against a live account because exact XAGUSD availability is not documented by Alpaca and no live run has completed.
+Implemented and unit-tested. The Twelve Data adapter is not operationally validated against a live account until the updated key is used in Actions.
 
 ## Evidence
 
-- Exact symbol is fixed to `XAGUSD`; no substitute instrument is accepted.
-- Alpaca 1-minute rates are requested for later M15 aggregation.
-- Missing credentials, transport errors, provider errors, missing symbol data, malformed OHLC, and invalid values fail closed.
-- API keys are read from `ALPACA_API_KEY` and `ALPACA_SECRET_KEY`.
+- Exact symbol is fixed to `XAG/USD`; internal instrument remains `XAGUSD`.
+- Twelve Data requests use the `15min` interval and UTC timestamps.
+- Missing credentials, transport errors, provider errors, unexpected symbols, malformed OHLC, and invalid values fail closed.
+- API keys are read from `TWELVEDATA_API_KEY`.
 - Live entitlement, historical depth, rate limits, and provider timestamp behavior remain an operational validation item.
 
 ## Tests
@@ -18,9 +18,9 @@ Implemented and unit-tested. The Alpaca adapter is not operationally validated a
 
 ## Frozen-decision audit
 
-Instrument XAGUSD, M15 resolution, Alpaca market-data provider, UTC internal timestamps, CPU-only direction, no LLM, no trading execution, and secret-based credentials are preserved.
+Instrument XAGUSD, M15 resolution, Twelve Data market-data provider, UTC internal timestamps, CPU-only direction, no LLM, no trading execution, and secret-based credentials are preserved.
 
 ## Risks / next gate
 
-Alpaca’s documented FX endpoint may not support precious-metal XAGUSD; the live validation workflow must confirm exact symbol availability and must fail rather than substitute another instrument. P03 adds persistent DuckDB/Parquet storage and should preserve raw provider payload metadata.
+The live validation workflow must confirm exact symbol availability, history depth, and plan limits. P03 adds persistent DuckDB/Parquet storage and should preserve raw provider payload metadata.
 

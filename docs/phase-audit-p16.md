@@ -5,7 +5,7 @@
 ### Implemented and tested
 
 - Typed XAGUSD/M15 contracts and UTC validation.
-- Alpaca adapter with exact `XAGUSD` fail-closed validation.
+- Twelve Data adapter with exact `XAG/USD` fail-closed validation.
 - Finnhub raw news adapter, deterministic taxonomy, deduplication, and lexical features.
 - Feature engine and deterministic regimes.
 - Chronos-3 CPU adapter boundary and benchmark harness.
@@ -19,7 +19,7 @@
 
 ### Implemented but not operationally validated
 
-- Live Alpaca XAGUSD symbol entitlement, rate limits, history depth, and API response behavior.
+- Live Twelve Data symbol entitlement, rate limits, history depth, and API response behavior.
 - Live Finnhub symbol coverage and subscription limits.
 - Chronos-3 package/model-weight loading and Mini-versus-Small CPU benchmark.
 - DuckDB production persistence.
@@ -47,5 +47,5 @@ The repository contains the operational architecture and safe adapters, but it i
 
 ## Frozen-decision confirmation
 
-The user-approved provider change is recorded: XAGUSD, M15, Chronos-3 primary model with frozen weights, CPU-only Actions execution, Alpaca/Finnhub providers, DuckDB/Parquet storage direction, LightGBM/River downstream learning, static Pages dashboard, no LLMs, and no trading execution.
+The active provider configuration is XAGUSD, M15, Chronos-3 primary model with frozen weights, CPU-only Actions execution, Twelve Data/Finnhub providers, DuckDB/Parquet storage direction, LightGBM/River downstream learning, static Pages dashboard, no LLMs, and no trading execution.
 

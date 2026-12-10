@@ -13,7 +13,7 @@ Implementation phases P00–P16 are complete as a release-candidate foundation. 
 - Instrument: XAGUSD; primary resolution: M15; timestamps: UTC.
 - Primary model: Chronos-3 with frozen pretrained weights, CPU-only.
 - Storage: DuckDB and Parquet.
-- Providers: Alpaca market data subject to exact XAGUSD validation, Finnhub news.
+- Providers: Twelve Data primary market data, Finnhub news.
 - Learning: LightGBM residual correction and River online learning, gated by matured outcomes.
 - Hosting: GitHub Actions workflows and a static GitHub Pages dashboard.
 - No LLMs, generative AI, broker execution, or API credentials in source control.

@@ -18,7 +18,7 @@ def test_required_workflows_and_secret_names_exist():
         content = (workflow_dir / name).read_text()
         assert "runs-on: ubuntu-latest" in content
     forecast = (workflow_dir / "forecast_scan.yml").read_text()
-    assert "ALPACA_API_KEY" in forecast and "ALPACA_SECRET_KEY" in forecast and "FINNHUB_API_KEY" in forecast
+    assert "TWELVEDATA_API_KEY" in forecast and "FINNHUB_API_KEY" in forecast
 
 
 def test_no_trading_or_llm_dependencies_in_project_source():

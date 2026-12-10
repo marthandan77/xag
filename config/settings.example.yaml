@@ -1,7 +1,7 @@
 instrument: XAGUSD
 timeframe: M15
 timezone: UTC
-primary_provider: alpaca
+primary_provider: twelve_data
 news_provider: finnhub
 chronos_device: cpu
 allow_trading: false

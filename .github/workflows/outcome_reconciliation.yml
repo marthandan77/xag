@@ -19,8 +19,7 @@ jobs:
       - run: python -m pip install -e .[test]
       - run: pytest -q
       - env:
-          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
-          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
         run: python scripts/reconcile_outcomes.py
       - uses: actions/upload-artifact@v4
         with:
