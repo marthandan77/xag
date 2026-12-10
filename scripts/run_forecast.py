@@ -1,6 +1,7 @@
 """Fetch XAGUSD data and generate multi-horizon Chronos forecasts."""
 import json
 from pathlib import Path
+from datetime import datetime, timezone
 import pandas as pd
 
 from xagusd_intelligence.ingestion.tickerlayer import TickerLayerClient
@@ -69,7 +70,8 @@ def main() -> None:
     write_market_bars("data/raw/xagusd_m15_latest.parquet", bars)
     latest = bars[0]
     horizons = run_chronos(bars)
-    dashboard = {"summary": {"latest_price": latest.close, "latest_timestamp": latest.timestamp_utc.isoformat(), "regime": "UNKNOWN", "quality": "VALID", "forecast_timestamp": None}, "forecast": {"status": "GENERATED", "model": "Chronos-3 Mini CPU", "reference_price": latest.close, "horizon": "1h", "quantiles": horizons["1h"]["quantiles"]}, "horizons": horizons, "journal": [], "performance": [], "learning": []}
+    generated_at = datetime.now(timezone.utc).isoformat()
+    dashboard = {"schema_version": 2, "summary": {"latest_price": latest.close, "latest_timestamp": latest.timestamp_utc.isoformat(), "regime": "UNKNOWN", "quality": "VALID", "forecast_timestamp": generated_at}, "forecast": {"status": "GENERATED", "model": "Chronos-3 Mini CPU", "reference_price": latest.close, "horizon": "1h", "quantiles": horizons["1h"]["quantiles"]}, "horizons": horizons, "journal": [], "performance": [], "learning": []}
     output = Path("frontend/data/dashboard.json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(dashboard, indent=2) + "\n", encoding="utf-8")
