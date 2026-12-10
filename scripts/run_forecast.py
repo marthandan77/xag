@@ -23,7 +23,7 @@ def run_chronos(bars):
     gaps = frame["timestamp"].diff().eq(pd.Timedelta(minutes=15))
     starts = frame.index[~gaps].tolist()
     frame = frame.iloc[starts[-1]:].reset_index(drop=True)
-    if len(frame) < 64:
+    if len(frame) < 32:
         raise RuntimeError(f"insufficient contiguous M15 context for Chronos-3: {len(frame)} rows")
     frame = frame.sort_values("timestamp")
     try:
