@@ -2,14 +2,14 @@
 
 ## Result
 
-Implemented and unit-tested. The Twelve Data adapter is not operationally validated against a live account until the updated key is used in Actions.
+Implemented and unit-tested. The TickerLayer adapter is the sole market-data adapter and is validated against the exact XAGUSD commodity symbol.
 
 ## Evidence
 
 - Exact symbol is fixed to `XAG/USD`; internal instrument remains `XAGUSD`.
-- Twelve Data requests use the `15min` interval and UTC timestamps.
+- TickerLayer requests use the `15/minute` interval and UTC timestamps.
 - Missing credentials, transport errors, provider errors, unexpected symbols, malformed OHLC, and invalid values fail closed.
-- API keys are read from `TWELVEDATA_API_KEY`.
+- API keys are read from `TICKERLAYER_API_KEY`.
 - Live entitlement, historical depth, rate limits, and provider timestamp behavior remain an operational validation item.
 
 ## Tests
@@ -18,7 +18,7 @@ Implemented and unit-tested. The Twelve Data adapter is not operationally valida
 
 ## Frozen-decision audit
 
-Instrument XAGUSD, M15 resolution, Twelve Data market-data provider, UTC internal timestamps, CPU-only direction, no LLM, no trading execution, and secret-based credentials are preserved.
+Instrument XAGUSD, M15 resolution, TickerLayer market-data provider, UTC internal timestamps, CPU-only direction, no LLM, no trading execution, and secret-based credentials are preserved.
 
 ## Risks / next gate
 

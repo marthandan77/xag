@@ -2,7 +2,7 @@
 
 ## GitHub Secrets
 
-Add `TICKERLAYER_API_KEY` and `FINNHUB_API_KEY` under repository Actions secrets. Twelve Data is retained only as an optional legacy adapter and is not used by the pipeline.
+Add `TICKERLAYER_API_KEY` and `FINNHUB_API_KEY` under repository Actions secrets. TickerLayer is the only market-data provider used by the pipeline.
 
 In **Settings → Pages**, set **Source** to **GitHub Actions** once. GitHub does not allow the default Actions token to create/enable the Pages site automatically.
 
