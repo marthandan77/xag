@@ -1,0 +1,39 @@
+name: XAGUSD intelligence pipeline
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */4 * * *'
+concurrency:
+  group: xagusd-intelligence-pipeline
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e .[test]
+      - run: pytest -q
+      - name: Forecast scan
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+        run: python scripts/run_forecast.py
+      - name: Reconcile matured outcomes
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+        run: python scripts/reconcile_outcomes.py
+      - name: Update governed models
+        run: python scripts/update_models.py
+      - name: Integrity check
+        run: python scripts/validate_system.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xagusd-pipeline-${{ github.run_id }}
+          path: data/
+          if-no-files-found: ignore
+
