@@ -116,7 +116,7 @@ if st.button("Scan XAGUSD", type="primary", use_container_width=True):
     try:
         with st.spinner("Fetching market data…"):
             st.session_state.scan_result = scan()
-    except (TickerLayerError, RuntimeError, ValueError) as exc:
+    except (TickerLayerError, RuntimeError, ValueError, IndexError) as exc:
         st.error(str(exc))
 
 result = st.session_state.get("scan_result")
@@ -124,7 +124,7 @@ if result:
     bars = result["bars"]
     snapshot = result["snapshot"]
     horizons = result["horizons"]
-    news = result["news"]
+    news = result.get("news", [])
     reference = bars[0].close
     live_price = float(snapshot.get("last_price") or reference)
     change = snapshot.get("change_percent")
@@ -168,7 +168,7 @@ if result:
     st.caption("These are scenario levels derived from recent structure and Chronos ranges. They are not guaranteed entries, targets, or investment advice.")
 
     st.subheader("Finnhub market news")
-    if result["news_error"]:
+    if result.get("news_error"):
         st.warning(result["news_error"])
     elif news:
         news_score = sum(sentiment_score(item) for item in news) / len(news)

@@ -52,7 +52,15 @@ def _native_quantiles(pipeline, values, prediction_length):
         quantile_levels=[0.1, 0.5, 0.9],
         limit_prediction_length=False,
     )
-    values = quantiles[0].detach().cpu().numpy()
+    import numpy as np
+
+    values = np.asarray(quantiles.detach().cpu().numpy()).squeeze()
+    if values.ndim == 1 and values.size == 3:
+        values = values.reshape(1, 3)
+    elif values.ndim == 2 and values.shape[1] != 3 and values.shape[0] == 3:
+        values = values.T
+    if values.ndim != 2 or values.shape[1] != 3:
+        raise RuntimeError(f"Chronos returned unsupported quantile shape: {values.shape}")
     return {"P10": values[:, 0].astype(float).tolist(), "P50": values[:, 1].astype(float).tolist(), "P90": values[:, 2].astype(float).tolist()}
 
 
