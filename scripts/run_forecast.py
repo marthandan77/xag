@@ -42,6 +42,20 @@ def _aggregate(prediction, label):
     return {"P90" if label == "high" else "P10": [float(prediction[candidates[0]].iloc[-1])]}
 
 
+def _native_quantiles(pipeline, values, prediction_length):
+    """Use Chronos' numeric API and avoid DataFrame target-column coercion."""
+    import torch
+
+    quantiles, _mean = pipeline.predict_quantiles(
+        inputs=[torch.tensor(values, dtype=torch.float32)],
+        prediction_length=prediction_length,
+        quantile_levels=[0.1, 0.5, 0.9],
+        limit_prediction_length=False,
+    )
+    values = quantiles[0].detach().cpu().numpy()
+    return {"P10": values[:, 0].astype(float).tolist(), "P50": values[:, 1].astype(float).tolist(), "P90": values[:, 2].astype(float).tolist()}
+
+
 def run_chronos(bars):
     try:
         from chronos import Chronos3Pipeline
@@ -50,14 +64,11 @@ def run_chronos(bars):
     frame = _context(bars)
     try:
         pipeline = Chronos3Pipeline.from_pretrained("amazon/chronos-3-mini", device_map="cpu")
-        forecasts = {}
-        for name, length in HORIZONS.items():
-            path = pipeline.predict_df(frame, prediction_length=length, quantile_levels=[0.1, 0.5, 0.9], id_column="id", timestamp_column="timestamp", target="target")
-            forecasts[name] = {"bars": length, "quantiles": _quantiles(path)}
-        high = pipeline.predict_df(frame, prediction_length=HORIZONS["daily"], id_column="id", timestamp_column="timestamp", target="target", aggregation="max")
-        low = pipeline.predict_df(frame, prediction_length=HORIZONS["daily"], id_column="id", timestamp_column="timestamp", target="target", aggregation="min")
-        forecasts["daily"]["daily_high"] = _aggregate(high, "high")
-        forecasts["daily"]["daily_low"] = _aggregate(low, "low")
+        values = frame["target"].to_numpy(dtype="float32")
+        forecasts = {name: {"bars": length, "quantiles": _native_quantiles(pipeline, values, length)} for name, length in HORIZONS.items()}
+        daily = forecasts["daily"]["quantiles"]
+        forecasts["daily"]["daily_high"] = {"P90": [max(daily["P90"])]}
+        forecasts["daily"]["daily_low"] = {"P10": [min(daily["P10"])]}
         return forecasts
     except Exception as exc:
         raise RuntimeError(f"Chronos-3 CPU inference failed: {exc}") from exc
