@@ -54,6 +54,49 @@ def last_value(value: object) -> float:
     return float(value)
 
 
+def indicators(bars: list) -> dict[str, float | str]:
+    closes = [float(bar.close) for bar in reversed(bars)]
+    highs = [float(bar.high) for bar in reversed(bars)]
+    lows = [float(bar.low) for bar in reversed(bars)]
+
+    def ema(period: int) -> float:
+        value = closes[0]
+        multiplier = 2 / (period + 1)
+        for close in closes[1:]:
+            value = (close - value) * multiplier + value
+        return value
+
+    gains, losses = [], []
+    for previous, current in zip(closes[-15:-1], closes[-14:]):
+        change = current - previous
+        gains.append(max(change, 0.0))
+        losses.append(max(-change, 0.0))
+    average_gain, average_loss = sum(gains) / 14, sum(losses) / 14
+    rsi = 100.0 if average_loss == 0 else 100 - (100 / (1 + average_gain / average_loss))
+    true_ranges = [max(high - low, abs(high - previous), abs(low - previous)) for high, low, previous in zip(highs[-14:], lows[-14:], closes[-15:-1])]
+    atr = sum(true_ranges) / len(true_ranges)
+    return {"ema21": ema(21), "ema50": ema(50), "rsi": rsi, "atr": atr, "support": min(lows[-32:]), "resistance": max(highs[-32:])}
+
+
+def decision(indicator: dict, forecast: dict, price: float) -> dict:
+    p50 = last_value(forecast["quantiles"]["P50"])
+    scores = {
+        "EMA trend": indicator["ema21"] > indicator["ema50"],
+        "RSI momentum": indicator["rsi"] > 55,
+        "Chronos forecast": p50 > price,
+        "Price structure": price > indicator["support"],
+    }
+    bullish = sum(scores.values())
+    bearish = sum(not value for value in scores.values())
+    if bullish >= 3 and bullish > bearish:
+        bias, score = "BULLISH", bullish
+    elif bearish >= 3 and bearish > bullish:
+        bias, score = "BEARISH", bearish
+    else:
+        bias, score = "NEUTRAL", max(bullish, bearish)
+    return {"bias": bias, "score": score, "signals": scores, "p50": p50}
+
+
 if "scan_result" not in st.session_state:
     st.info("Press Scan to retrieve current market data and generate all forecast ranges.")
 
@@ -81,6 +124,35 @@ if result:
     spread = float(snapshot["ask"]) - float(snapshot["bid"]) if snapshot.get("bid") is not None and snapshot.get("ask") is not None else None
     market[4].metric("Indicative spread", f"{spread:.4f}" if spread is not None else "—")
     st.caption("TickerLayer commodity prices are consolidated indicative reference prices, not an official exchange feed.")
+    stats = indicators(bars)
+    view = decision(stats, horizons["4h"], live_price)
+    title = {"BULLISH": "BULLISH — confirmation required", "BEARISH": "BEARISH — confirmation required", "NEUTRAL": "NEUTRAL — wait for confirmation"}[view["bias"]]
+    st.header(title)
+    st.caption(f"Signal score: {view['score']}/4 · This is conditional research guidance, not an automatic order.")
+    indicator_columns = st.columns(4)
+    indicator_columns[0].metric("EMA trend", "Bullish" if stats["ema21"] > stats["ema50"] else "Bearish", f"21: {stats['ema21']:.4f}")
+    indicator_columns[1].metric("RSI momentum", f"{stats['rsi']:.1f}", "Bullish" if stats["rsi"] > 55 else "Bearish" if stats["rsi"] < 45 else "Neutral")
+    indicator_columns[2].metric("ATR volatility", f"{stats['atr']:.4f}", "M15 average range")
+    indicator_columns[3].metric("4h central forecast", f"{view['p50']:.4f}", f"{view['p50'] - live_price:+.4f}")
+    with st.expander("Why this view?", expanded=True):
+        for label, bullish in view["signals"].items():
+            st.write(f"{'✓' if bullish else '⚠'} {label}: {'supports bullish bias' if bullish else 'does not support bullish bias'}")
+        if view["bias"] == "NEUTRAL":
+            st.warning("Signals are mixed. The system advises waiting rather than forcing a direction.")
+
+    st.subheader("Conditional research plans")
+    plans = st.columns(2)
+    with plans[0]:
+        st.markdown("### Bullish scenario")
+        st.write(f"**Confirmation:** above {stats['resistance']:.4f}")
+        st.write(f"**Potential targets:** {last_value(horizons['4h']['quantiles']['P50']):.4f}–{last_value(horizons['daily']['quantiles']['P90']):.4f}")
+        st.write(f"**Invalidation:** below {stats['support']:.4f}")
+    with plans[1]:
+        st.markdown("### Bearish scenario")
+        st.write(f"**Confirmation:** below {stats['support']:.4f}")
+        st.write(f"**Potential targets:** {last_value(horizons['daily']['quantiles']['P10']):.4f}–{last_value(horizons['4h']['quantiles']['P50']):.4f}")
+        st.write(f"**Invalidation:** above {stats['resistance']:.4f}")
+    st.caption("These are scenario levels derived from recent structure and Chronos ranges. They are not guaranteed entries, targets, or investment advice.")
     columns = st.columns(4)
     for column, (name, length) in zip(columns, HORIZONS.items()):
         forecast = horizons[name]
