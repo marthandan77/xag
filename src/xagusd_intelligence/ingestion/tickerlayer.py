@@ -60,3 +60,21 @@ class TickerLayerClient:
                 raise TickerLayerError("TickerLayer returned an invalid OHLC record") from exc
         return bars
 
+    def fetch_snapshot(self) -> dict:
+        """Fetch the current indicative quote, last price, and previous close."""
+        if not self.api_key:
+            raise TickerLayerError("TICKERLAYER_API_KEY is not configured")
+        request = Request(f"{self.BASE_URL}/commodities/snapshot/{self.SYMBOL}", headers={"x-api-key": self.api_key, "User-Agent": "xagusd-chronos/0.1"})
+        try:
+            with urlopen(request, timeout=self.timeout_seconds) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except HTTPError as exc:
+            raise TickerLayerError(f"TickerLayer snapshot HTTP {exc.code}: {exc.reason}") from exc
+        except URLError as exc:
+            raise TickerLayerError(f"TickerLayer snapshot network error: {exc.reason}") from exc
+        if not isinstance(payload, dict) or payload.get("symbol") not in (None, self.SYMBOL):
+            raise TickerLayerError("TickerLayer returned an unexpected snapshot symbol")
+        if payload.get("last_price") is None and payload.get("bid") is None and payload.get("ask") is None:
+            raise TickerLayerError("TickerLayer returned an empty XAGUSD snapshot")
+        return payload
+

@@ -27,3 +27,15 @@ def test_lookback_window_is_bounded():
     with pytest.raises(ValueError, match="between 1 and 180"):
         TickerLayerClient("secret").fetch_bars(lookback_days=181)
 
+
+def test_snapshot_returns_live_quote_fields(monkeypatch):
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self): return json.dumps({"symbol": "XAGUSD", "bid": 30.1, "ask": 30.2, "last_price": 30.15, "prev_close": 30.0, "change_percent": 0.5}).encode()
+    calls = []
+    monkeypatch.setattr("xagusd_intelligence.ingestion.tickerlayer.urlopen", lambda request, timeout: (calls.append(request), Response())[1])
+    snapshot = TickerLayerClient("secret").fetch_snapshot()
+    assert snapshot["last_price"] == 30.15
+    assert calls[0].full_url.endswith("/commodities/snapshot/XAGUSD")
+
